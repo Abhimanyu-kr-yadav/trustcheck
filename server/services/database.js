@@ -1162,13 +1162,30 @@ const getDocument = async (documentId) => {
 
     // Read file from filesystem
     const fs = require('fs');
+    const path = require('path');
     let fileData = null;
 
-    if (metadata.file_path && fs.existsSync(metadata.file_path)) {
-      fileData = fs.readFileSync(metadata.file_path);
+    // Try stored path first, then reconstruct path dynamically for cross-platform compatibility
+    let filePath = metadata.file_path;
+
+    // If stored path doesn't exist (e.g., moved from Windows to Linux VM), reconstruct it
+    if (!filePath || !fs.existsSync(filePath)) {
+      // Reconstruct path based on current environment
+      // Go up 2 levels: services/ -> server/ -> TrustCheck/uploads/
+      const uploadsDir = path.join(__dirname, '..', '..', 'uploads',
+        metadata.client_id, metadata.case_id, metadata.check_id);
+      const fileExtension = path.extname(metadata.file_name);
+      filePath = path.join(uploadsDir, `${documentId}${fileExtension}`);
+      console.log(`📁 Reconstructed file path: ${filePath}`);
+    }
+
+    if (fs.existsSync(filePath)) {
+      fileData = fs.readFileSync(filePath);
     } else if (metadata.file_data) {
-      // Legacy: fallback to base64 data if file_path doesn't exist
+      // Legacy: fallback to base64 data if file doesn't exist
       fileData = Buffer.from(metadata.file_data, 'base64');
+    } else {
+      console.warn(`⚠️ File not found at: ${filePath}`);
     }
 
     return {

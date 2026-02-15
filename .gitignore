@@ -33,3 +33,5 @@ deploy-server.sh
 # Uploaded documents
 server/uploads/
 uploads/
+
+*.zip
